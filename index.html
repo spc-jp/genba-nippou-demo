@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>げんばみっけ 日報オート ｜ デモ</title>
+<title>げんばみっけ 日報オート</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='4' y='4' width='32' height='32' rx='7' fill='%23223670'/%3E%3Crect x='11' y='9' width='18' height='22' rx='3' fill='%23D0A900'/%3E%3Crect x='16' y='6.5' width='8' height='6' rx='2.5' fill='%23182a55'/%3E%3Cpath d='M15.5 20 l3.5 3.5 l6.5 -7.5' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23223670'/%3E%3Crect x='11' y='9' width='18' height='22' rx='3' fill='%23D0A900'/%3E%3Crect x='16' y='6.5' width='8' height='6' rx='2.5' fill='%23182a55'/%3E%3Cpath d='M15.5 20 l3.5 3.5 l6.5 -7.5' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -145,7 +145,7 @@ textarea{resize:vertical;min-height:88px;line-height:1.6}
         <rect x="15" y="4" width="10" height="7" rx="3" fill="#182a55"/>
         <path d="M14 22 l4 4 l8 -9" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      <div><h1>げんばみっけ</h1><span class="sub">日報オート ｜ デモ</span></div>
+      <div><h1>げんばみっけ</h1><span class="sub">日報オート</span></div>
     </div>
     <div class="tabs">
       <div class="tab on" data-tab="input">✍️ 入力</div>
@@ -226,6 +226,8 @@ textarea{resize:vertical;min-height:88px;line-height:1.6}
 
 <script>
 const CONFIG = {
+  // ▼ ここにWorkerのアドレスを入れてあります（変更不要）
+  GAS_URL:"https://genba-nippou-api.yymmatsu.workers.dev",
   SITES:["A工場","B現場","本社倉庫"],
   MEMBERS:["山田","佐藤","鈴木","田中"],
   WORK_PHRASES:["予定どおり完了","明日へ継続","検査・確認対応","段取り・準備","トラブル対応"],
@@ -264,7 +266,7 @@ function seedData(){
   const arr=S.map((r,i)=>{const ds=dstr(r[0]);return{id:ds+"-"+i,ts:ds+"T17:"+String(59-i).padStart(2,"0"),date:ds,site:r[1],name:r[2],weather:r[3],status:r[4],work:r[5],note:r[6],photo:ph[i]||""};});
   saveReports(arr);
 }
-if(loadReports()===null) seedData();
+if(loadReports()===null) saveReports([]); // 本番は空スタート（見本データは入れません）
 function buildSelect(box,list,target){list.forEach(v=>{const c=document.createElement("div");c.className="chip";c.textContent=v;c.onclick=()=>{$(target).value=v;box.querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));c.classList.add("on");};box.appendChild(c);});}
 buildSelect($("#siteChips"),CONFIG.SITES,"#fSite");
 buildSelect($("#nameChips"),CONFIG.MEMBERS,"#fName");
@@ -307,6 +309,10 @@ $("#btnSubmit").onclick=()=>{
   const rep={id:Date.now()+"",ts:new Date().toISOString(),date:ds,site:$("#fSite").value.trim(),name:$("#fName").value.trim(),weather:selWeather,status:selStatus||"順調",work:$("#fWork").value.trim(),note:$("#fNote").value.trim(),photo:photoData};
   const arr=loadReports()||[];arr.unshift(rep);
   if(!saveReports(arr)){rep.photo="";saveReports(arr);}
+  // ▼ 倉庫（Cloudflare D1）へ送信。text/plainにしてCORSの事前確認を避ける
+  if(CONFIG.GAS_URL){
+    fetch(CONFIG.GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(rep)}).catch(()=>{});
+  }
   $("#fWork").value="";$("#fNote").value="";selWeather="";selStatus="";photoData="";$("#fPhoto").value="";$("#photoPrev").style.display="none";
   document.querySelectorAll(".pill").forEach(p=>p.classList.remove("on"));
   toast("✓ 日報を記録しました");
